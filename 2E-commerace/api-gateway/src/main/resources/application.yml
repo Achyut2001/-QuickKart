@@ -1,0 +1,151 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      
+      routes:
+        # Auth Service Routes
+        - id: auth-service
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: auth-service-circuit-breaker
+                fallbackUri: forward:/fallback/auth
+        
+        # Wishlist Service Routes
+        - id: wishlist-service
+          uri: lb://wishlist-service
+          predicates:
+            - Path=/api/wishlist/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: wishlist-service-circuit-breaker
+                fallbackUri: forward:/fallback/wishlist
+        
+        # Search Service Routes
+        - id: search-service
+          uri: lb://search-service
+          predicates:
+            - Path=/api/search/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: search-service-circuit-breaker
+                fallbackUri: forward:/fallback/search
+        
+        # Location Availability Service Routes
+        - id: location-service
+          uri: lb://location-availability-service
+          predicates:
+            - Path=/api/location/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: location-service-circuit-breaker
+                fallbackUri: forward:/fallback/location
+        
+        # Recommendation Service Routes
+        - id: recommendation-service
+          uri: lb://recommendation-service
+          predicates:
+            - Path=/api/recommendation/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: recommendation-service-circuit-breaker
+                fallbackUri: forward:/fallback/recommendation
+        
+        # Swagger UI Routes (for each service)
+        - id: auth-service-swagger
+          uri: lb://auth-service
+          predicates:
+            - Path=/auth-service/swagger-ui/**
+        
+        - id: wishlist-service-swagger
+          uri: lb://wishlist-service
+          predicates:
+            - Path=/wishlist-service/swagger-ui/**
+        
+        - id: search-service-swagger
+          uri: lb://search-service
+          predicates:
+            - Path=/search-service/swagger-ui/**
+        
+        - id: location-service-swagger
+          uri: lb://location-availability-service
+          predicates:
+            - Path=/location-service/swagger-ui/**
+        
+        - id: recommendation-service-swagger
+          uri: lb://recommendation-service
+          predicates:
+            - Path=/recommendation-service/swagger-ui/**
+
+# Eureka Client Configuration
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+
+# Circuit Breaker Configuration
+resilience4j:
+  circuitbreaker:
+    instances:
+      auth-service-circuit-breaker:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10000
+        permitted-number-of-calls-in-half-open-state: 3
+      wishlist-service-circuit-breaker:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10000
+        permitted-number-of-calls-in-half-open-state: 3
+      search-service-circuit-breaker:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10000
+        permitted-number-of-calls-in-half-open-state: 3
+      location-service-circuit-breaker:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10000
+        permitted-number-of-calls-in-half-open-state: 3
+      recommendation-service-circuit-breaker:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10000
+        permitted-number-of-calls-in-half-open-state: 3
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,gateway
+  endpoint:
+    health:
+      show-details: always
+    gateway:
+      enabled: true
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.cloud.netflix.eureka: DEBUG
